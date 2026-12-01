@@ -1,404 +1,334 @@
-#  Bitcoin Volatility Prediction
+# Bitcoin Volatility Prediction
+
 ### Using News & Social Media Sentiment with Explainable AI (SHAP) and Retrieval-Augmented Generation (RAG)
 
 <div align="center">
 
-![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![TensorFlow](https://img.shields.io/badge/TensorFlow-2.x-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-1.x-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.10--3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![TensorFlow](https://img.shields.io/badge/TensorFlow-2.20-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-1.7-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.x-000000?style=for-the-badge&logo=flask&logoColor=white)
 ![SHAP](https://img.shields.io/badge/SHAP-XAI-00C853?style=for-the-badge)
 ![RAG](https://img.shields.io/badge/RAG-Narratives-7B1FA2?style=for-the-badge)
 
-<br/>
+**Masters Research Project (COM748)**
+*Kaniz Fatema Roxy (B01036656) · Supervisor: Dr Nasir Iqbal*
 
-> **Masters Research Project — COM748**
-> *Kaniz Fatema Roxy (B01036656) · Supervisor: Dr Nasir Iqbal*
-
-<br/>
-
-**[ View Results](#-results--model-performance) · [ Quick Start](#-installation--quick-start) · [ Architecture](#-system-architecture) · [📁 Project Structure](#-project-structure)**
+**[Quick Start](#quick-start-run-the-dashboard) · [Full Pipeline](#re-run-the-full-pipeline-optional) · [Results](#results) · [Project Structure](#project-structure) · [Troubleshooting](#troubleshooting)**
 
 </div>
 
 ---
 
-##  What This Project Does
+## What this project does
 
-Traditional Bitcoin volatility models are **black boxes** — they predict *when* volatility happens but can't explain *why*. This project solves that.
+Bitcoin volatility models usually show *when* volatility is high but not *why*. This project combines price data with news and tweet sentiment and adds two layers of explanation:
 
-| Challenge | Our Solution |
-|-----------|-------------|
-| Black-box AI models |  SHAP Explainable AI — shows which features drive predictions |
-| No context for volatility spikes |  RAG Pipeline — generates human-readable narrative explanations |
-| Single-source prediction |  3 Experiments — Price only, +News, +Tweets, +All combined |
-| Static analysis only |  Live Flask Dashboard — real-time predictions using yfinance + RSS |
+| Part | What it does |
+|------|--------------|
+| **3 experiments** | Price + News, Price + Tweets, and Price + Tweets + News |
+| **6 ML models** | Random Forest, XGBoost, Gradient Boosting, SVR, LSTM and a Neural Network (18 trained models in total) |
+| **SHAP** | Shows which features drive each model's estimates |
+| **RAG** | Finds the highest-volatility days and writes a short narrative for each, using the news and tweets around that date |
+| **Flask dashboard** | Pick a date, experiment and model to see the model's volatility estimate, its accuracy, a SHAP chart and the nearest RAG narrative |
 
----
-
-##  Research Objectives
-
-1. Investigate the relationship between Bitcoin price volatility and social media / news sentiment
-2. Measure how sentiment indicators trigger rapid volatility spikes
-3. Evaluate SHAP's ability to identify the most influential features
-4. Determine whether RAG provides meaningful narrative explanations aligned with quantitative analysis
+**Target variable:** `Volatility_7d`, the 7-day rolling standard deviation of daily returns (%), for the same day as the input row.
 
 ---
 
-##  System Architecture
+## Quick start: run the dashboard
 
-```
-╔══════════════════════════════════════════════════════════════════════╗
-║                         DATA LAYER                                   ║
-║    Yahoo Finance (Price)   Kaggle Tweets   Kaggle News               ║
-╚══════════════════════════════╦═══════════════════════════════════════╝
-                               ║
-                               ▼
-╔═══════════════════════════════════════════════════════════════════════╗
-║                    FEATURE ENGINEERING                                ║
-║  Daily Returns · 7d/30d Rolling Volatility · MA7 · MA30               ║
-║  Lag Features (1,2,3,7 days) · TextBlob Sentiment · Price Range       ║
-╚════════════╦══════════════════╦═══════════════════════════════════════╝
-             ║                  ║                  ║
-             ▼                  ▼                  ▼
-       ┌──────────┐      ┌──────────┐      ┌──────────────┐
-       │  Exp 1   │      │  Exp 2   │      │   Exp 3      │
-       │Price+News│      │Price+Twt │      │  All Three   │
-       │ ~755 rows│      │ ~858 rows│      │  429 rows    │
-       └────┬─────┘      └────┬─────┘      └──────┬───────┘
-            └─────────────────┴──────────────────┘
-                               ║
-                               ▼
-╔══════════════════════════════════════════════════════════════════════╗
-║                        6 ML MODELS                                   ║
-║  Random Forest · XGBoost · Gradient Boosting · SVR · LSTM · NN       ║
-╚════════════╦═════════════════════════════════════╦═══════════════════╝
-             ║                                     ║
-             ▼                                     ▼
-    ┌─────────────────┐                  ┌──────────────────────┐
-    │   SHAP (XAI)    │                  │    RAG PIPELINE      │
-    │ TreeExplainer   │                  │ Event Detection      │
-    │ KernelExplainer │                  │ TF-IDF Retrieval     │
-    │ Feature Rankings│                  │ Narrative Generation │
-    └────────┬────────┘                  └──────────┬───────────┘
-             └─────────────────┬─────────────────────┘
-                               ▼
-            ╔══════════════════════════════════════╗
-            ║       FLASK WEB DASHBOARD            ║
-            ║  Live & Historical Prediction        ║
-            ║  SHAP Plots · RAG Summary            ║
-            ║  RMSE / MAE / R² Inline Display      ║
-            ╚══════════════════════════════════════╝
+The trained models, datasets, SHAP plots and RAG outputs are **already in this repository**, so you can open the dashboard straight away without training anything.
+
+These steps are for **Windows PowerShell**. On macOS/Linux, use `python3` and `source venv/bin/activate` instead.
+
+### 1. Requirements
+
+- **Python 3.10, 3.11 or 3.12** (3.11 recommended). Download it from [python.org](https://www.python.org/downloads/) and tick **"Add python.exe to PATH"** while installing.
+- **Git** ([git-scm.com](https://git-scm.com/download/win))
+- An internet connection is needed for installing packages and for the dashboard's **Live mode**.
+
+### 2. Download the project
+
+```powershell
+git clone https://github.com/kanizfatemar0xy/Bitcoin-Volatility-Prediction.git
+cd Bitcoin-Volatility-Prediction
 ```
 
+### 3. Create a virtual environment and install packages
+
+```powershell
+python -m venv venv
+.\venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+Once it's active, `(venv)` appears at the start of the prompt. Installing TensorFlow can take a few minutes.
+
+> If PowerShell says *"running scripts is disabled on this system"*, run this once and then try `Activate.ps1` again:
+> ```powershell
+> Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
+> ```
+
+### 4. Start the dashboard
+
+Run it **from the project folder** (the app uses relative paths such as `data/` and `models/`):
+
+```powershell
+python app.py
+```
+
+Then open **http://127.0.0.1:5000** in a browser. Press `Ctrl + C` in PowerShell to stop it.
+
+Next time, you only need:
+
+```powershell
+cd Bitcoin-Volatility-Prediction
+.\venv\Scripts\Activate.ps1
+python app.py
+```
+
+### Using the dashboard
+
+| Option | What it does |
+|--------|--------------|
+| **Experiment** | Exp 1 (Price + News), Exp 2 (Price + Tweets) or Exp 3 (all three) |
+| **Model** | Any of the 6 trained models |
+| **Date (historical)** | Uses that day's row from the dataset. If the date isn't in the dataset, the nearest available date is used and the page says so. |
+| **Date (today / yesterday = Live mode)** | Downloads the last 30 days of BTC-USD prices from Yahoo Finance and today's headlines from Google News and CoinDesk RSS, then scores them with TextBlob. Features that can't be computed live are filled with averages from the training data, so Live results are rough. |
+| **Results page** | The model's volatility estimate, R² / RMSE / MAE for that model, the SHAP chart and the nearest RAG event narrative |
+
 ---
 
-##  Datasets
+## Re-run the full pipeline (optional)
 
-| # | Dataset | Source | Raw | Filtered | Date Range |
-|---|---------|--------|-----|---------|-----------|
-| 1 | **Bitcoin Price** | Yahoo Finance via Kaggle | 3,810 rows | **1,512 rows** | Jan 2021 → Feb 2025 |
-| 2 | **Bitcoin Tweets** | Kaggle | 11,295 records | **887 rows** (daily agg.) | Nov 2021 → Sep 2024 |
-| 3 | **Bitcoin News** | Kaggle (BTC.csv) | 1,826 rows | **785 rows** | Jan 2021 → Feb 2023 |
+You only need this to rebuild the datasets, retrain the models or regenerate the plots. **Each script overwrites the matching outputs in this repo.** LSTM and Neural Network training isn't fully deterministic, so retrained numbers can differ slightly from the tables below.
 
-**Target Variable:** `Volatility_7d` — 7-day rolling standard deviation of daily returns
+With the virtual environment active, run the scripts from the project folder, in this order:
 
-**Features per dataset:** Price columns + Sentiment scores + Lag features (1,2,3,7 days) + Rolling averages (MA7, MA30, Return_Std7)
+```powershell
+python scripts/create_master_datasets.py    # Step 1: build the 3 experiment datasets  (~2 min)
+python scripts/generate_all_plots.py        # Step 2: EDA plots -> plots/               (~1 min)
+python scripts/train_all_experiments.py     # Step 3: train 18 models -> models/        (~30-45 min)
+python scripts/shap_analysis.py             # Step 4: SHAP charts -> shap/              (~20-30 min)
+python scripts/rag_pipeline.py              # Step 5: RAG narratives -> rag/            (~2 min)
+python scripts/evaluate_all_experiments.py  # Step 6: R² / RMSE / MAE -> results/       (~5-10 min)
+python app.py                               # Step 7: launch the dashboard
+```
 
----
+> `scripts/generate_prediction_plots.py` is **not** part of the pipeline. It's a plotting template that currently uses placeholder (random) data, so its images in `plots/predictions/` are not real model results. The real actual-vs-predicted charts are made by Step 6 in `results/plots/actual_vs_predicted/`.
 
-##  Experiments
+### About the data
 
-Three controlled experiments with progressively richer sentiment data:
+The `data/` folder already contains the **cleaned, daily-aggregated** input files that Step 1 needs:
+
+| File | Contents | Rows | Date range |
+|------|----------|------|-----------|
+| `1_price_data.csv` | Daily OHLCV, `Daily_Return`, `Volatility_7d`, `Volatility_30d` | 1,512 | Jan 2021 – Feb 2025 |
+| `2_tweets_data.csv` | Daily tweet count and TextBlob sentiment (average, positive / negative / neutral counts) | 887 | Nov 2021 – Sep 2024 |
+| `3_news_data.csv` | Daily news count and TextBlob sentiment | 785 | Jan 2021 – Feb 2023 |
+
+These were prepared from the following public Kaggle datasets. You don't need to download them to run the project.
+
+| Source | Kaggle dataset |
+|--------|----------------|
+| Price | [Bitcoin Historical Data 2014–2025 (Yahoo Finance)](https://www.kaggle.com/datasets/eldintarofarrandi/bitcoin-historical-data-2014-2025-yahoo-finance) |
+| Tweets | [Bitcoin Tweets](https://www.kaggle.com/datasets/sujaykapadnis/bitcoin-tweets) |
+| News | [Bitcoin News Dataset](https://www.kaggle.com/datasets/ashirwadsangwan/bitcoinnews-dataset) |
+
+Step 1 merges these files by date (2021 onwards) and adds lag features (1, 2, 3 and 7 days), rolling features (MA7, MA30, Return_Std7) and price range:
 
 | | **Exp 1** | **Exp 2** | **Exp 3** |
 |---|-----------|-----------|-----------|
+| **Output file** | `master_price_news.csv` | `master_price_tweets.csv` | `master_dataset.csv` |
 | **Data** | Price + News | Price + Tweets | Price + Tweets + News |
-| **Rows** | ~755 | ~858 | 429 |
-| **Features** | ~47 | ~47 | 43 |
-| **Train / Test** | ~604 / ~151 | ~686 / ~172 | 343 / 86 |
-| **Date Range** | Jan 2021 – Feb 2023 | Nov 2021 – Sep 2024 | Dec 2021 – Feb 2023 |
-| **Coverage** | ~26 months | ~34 months | ~14 months |
+| **Rows** | 755 | 858 | 429 |
+| **Train / Test** | 604 / 151 | 686 / 172 | 343 / 86 |
+| **Date range** | Jan 2021 – Feb 2023 | Dec 2021 – Sep 2024 | Dec 2021 – Feb 2023 |
 
-> All experiments use **80/20 chronological split** — no data leakage.
+All experiments use an **80/20 chronological split** (the test set is the most recent 20% of days). Features are scaled with `StandardScaler` fitted on the training set only.
 
 ---
 
-##  Models Trained
+## Models
 
-| Model | Type | Notes |
-|-------|------|-------|
-| **Random Forest** | Ensemble (Tree) | 200 estimators |
-| **XGBoost** | Gradient Boosting | lr=0.05, depth=6 |
-| **Gradient Boosting** | Ensemble (Tree) | lr=0.05, depth=4 |
-| **SVR** | Kernel Method | RBF kernel, C=10 |
-| **LSTM** | Deep Learning | 64→32 units, timesteps=10 |
-| **Neural Network** | Deep Learning | 128→64→32 units |
-
-**Total models trained: 6 models × 3 experiments = 18 models**
+| Model | Type | Settings |
+|-------|------|----------|
+| Random Forest | Tree ensemble | 200 estimators |
+| XGBoost | Gradient boosting | lr = 0.05, depth = 6 |
+| Gradient Boosting | Tree ensemble | lr = 0.05, depth = 4 |
+| SVR | Kernel method | RBF kernel, C = 10 |
+| LSTM | Deep learning | 64 → 32 units, 10 timesteps |
+| Neural Network | Deep learning | 128 → 64 → 32 units |
 
 ---
 
-##  Results & Model Performance
+## Results
 
-###  Experiment 1 — Price + News (~755 rows)
+Test-set results from `results/exp*_results.csv` (volatility in %):
 
-| Model | R² | RMSE | MAE | Verdict |
-|-------|-----|------|-----|---------|
-| Random Forest | 0.9942 | 0.1152 | 0.0520 |  Excellent |
-| XGBoost | 0.9973 | 0.0790 | 0.0392 |  Excellent |
-| **Gradient Boosting** | **0.9987** | **0.0537** | **0.0247** |  Best in Exp 1 |
-| SVR | 0.8558 | 0.5753 | 0.3984 |  Moderate |
-| LSTM | −0.1584 | 1.6799 | 1.4597 |  Poor |
-| Neural Network | 0.9685 | 0.2688 | 0.2083 |  Good |
+### Experiment 1: Price + News
 
-###  Experiment 2 — Price + Tweets (~858 rows)
+| Model | R² | RMSE | MAE |
+|-------|-----|------|-----|
+| Random Forest | 0.9942 | 0.1152 | 0.0520 |
+| XGBoost | 0.9973 | 0.0790 | 0.0392 |
+| **Gradient Boosting** | **0.9987** | **0.0537** | **0.0247** |
+| SVR | 0.8558 | 0.5753 | 0.3984 |
+| LSTM | −0.1584 | 1.6799 | 1.4597 |
+| Neural Network | 0.9685 | 0.2688 | 0.2083 |
 
-| Model | R² | RMSE | MAE | Verdict |
-|-------|-----|------|-----|---------|
-| **Random Forest** | **0.8898** | **0.4059** | **0.2143** |  Best in Exp 2 |
-| XGBoost | 0.8704 | 0.4403 | 0.2589 |  Good |
-| Gradient Boosting | 0.8720 | 0.4374 | 0.2549 |  Good |
-| SVR | 0.2656 | 1.0480 | 0.8156 |  Poor |
-| LSTM | −0.1930 | 1.3320 | 0.9488 |  Poor |
-| Neural Network | 0.8271 | 0.5085 | 0.3832 |  Moderate |
+### Experiment 2: Price + Tweets
 
-###  Experiment 3 — Price + Tweets + News (429 rows)
+| Model | R² | RMSE | MAE |
+|-------|-----|------|-----|
+| **Random Forest** | **0.8898** | **0.4059** | **0.2143** |
+| XGBoost | 0.8704 | 0.4403 | 0.2589 |
+| Gradient Boosting | 0.8720 | 0.4374 | 0.2549 |
+| SVR | 0.2656 | 1.0480 | 0.8156 |
+| LSTM | −0.1930 | 1.3320 | 0.9488 |
+| Neural Network | 0.8271 | 0.5085 | 0.3832 |
 
-| Model | R² | RMSE | MAE | Verdict |
-|-------|-----|------|-----|---------|
-| Random Forest | 0.9855 | 0.1182 | 0.0662 |  Excellent |
-| XGBoost | 0.9841 | 0.1241 | 0.0696 |  Excellent |
-| **Gradient Boosting** | **0.9918** | **0.0891** | **0.0536** |  Best in Exp 3 |
-| SVR | 0.8702 | 0.3541 | 0.2743 |  Moderate |
-| LSTM | 0.3100 | 0.8585 | 0.7243 |  Poor |
-| Neural Network | 0.6969 | 0.5412 | 0.4525 |  Moderate |
+### Experiment 3: Price + Tweets + News
 
----
+| Model | R² | RMSE | MAE |
+|-------|-----|------|-----|
+| Random Forest | 0.9855 | 0.1182 | 0.0662 |
+| XGBoost | 0.9841 | 0.1241 | 0.0696 |
+| **Gradient Boosting** | **0.9918** | **0.0891** | **0.0536** |
+| SVR | 0.8702 | 0.3541 | 0.2743 |
+| LSTM | 0.3100 | 0.8585 | 0.7243 |
+| Neural Network | 0.6969 | 0.5412 | 0.4525 |
 
-###  Overall Best Models (Cross-Experiment)
+**Summary:** tree-based models (Gradient Boosting, XGBoost, Random Forest) give the lowest error in all three experiments. LSTM performs poorly, which is expected with only a few hundred training rows. SVR struggles most on the noisy tweet-sentiment data (Exp 2).
 
-| Rank | Model | Best Experiment | R² | RMSE | MAE |
-|------|-------|----------------|-----|------|-----|
-|  1st | **Gradient Boosting** | Exp 1 (Price+News) | **0.9987** | **0.0537** | **0.0247** |
-|  2nd | XGBoost | Exp 1 (Price+News) | 0.9973 | 0.0790 | 0.0392 |
-|  3rd | Random Forest | Exp 1 (Price+News) | 0.9942 | 0.1152 | 0.0520 |
+### Notes and limitations
 
-> **Key Insight:** Experiment 1 (Price + News) consistently outperforms Exp 2 and Exp 3 for tree-based models, suggesting **news sentiment is a stronger predictor of volatility than tweet sentiment** for this dataset.
+- The target is the **same-day** 7-day volatility. This is not a next-day forecast.
+- `Return_Std7` (a feature) is calculated the same way as the target `Volatility_7d`, and `Volatility_30d` and same-day `Daily_Return` are also features. This overlap is a large part of why the tree models reach R² above 0.99. Removing these features, or shifting the target one day ahead, would give a stricter test of how much sentiment adds.
+- The datasets are small (429–858 rows), so the deep-learning results should be read with caution.
 
 ---
 
-###  Why LSTM & SVR Underperform
+## Explainable AI (SHAP)
 
-**LSTM:** Deep learning sequence models require significantly larger datasets to generalise. With 86–172 test samples, the model lacks sufficient temporal patterns and overfits on training data. This is consistent with findings in financial ML literature where tree-based models outperform deep learning on small tabular datasets.
+SHAP values are computed for all 6 models in all 3 experiments:
 
-**SVR (Exp 2):** SVR struggled specifically with the tweet-only sentiment experiment (R² = 0.27), likely due to the high day-to-day noise in social media sentiment signals, which makes the decision boundary harder to separate with a kernel function.
-
----
-
-##  Explainable AI — SHAP Results
-
-SHAP values computed for all 6 models × 3 experiments using:
-
-| Model | Explainer Used |
-|-------|---------------|
-| Random Forest, XGBoost, Gradient Boosting | `TreeExplainer` (fast, exact) |
-| SVR | `KernelExplainer` |
-| Neural Network | `KernelExplainer` |
+| Model | Explainer |
+|-------|-----------|
+| Random Forest, XGBoost, Gradient Boosting | `TreeExplainer` |
+| SVR, Neural Network | `KernelExplainer` |
 | LSTM | `KernelExplainer` (flattened sequences, averaged over timesteps) |
 
-**Key SHAP Finding (Exp 3 — All Features):**
+Outputs (bar charts, beeswarm plots, a comparison chart and `shap_feature_importance.csv`) are in `shap/exp1`, `shap/exp2` and `shap/exp3`.
 
-```
-Top Features by Mean |SHAP Value|:
-  1. Return_Std7              (dominant — rolling volatility signal)
-  2. Volatility_7d_Lag1       (yesterday's volatility)
-  3. Close_Lag1               (yesterday's price)
-  4. Daily_Return_Lag1
-  5. MA7
-  6. Volatility_7d_Lag3
-  7. Tweet_Sentiment_Lag3     ← sentiment enters top 10
-  8. News_Avg_Sentiment_Lag1  ← news sentiment also present
-```
+**Top features by average mean |SHAP| across the 6 models** (from `shap/exp*/shap_feature_importance.csv`):
 
-> Sentiment features consistently rank in the **top 10** but below price-derived features, confirming that while sentiment influences volatility, **historical price volatility is the dominant predictor**.
+| Rank | Exp 1 (Price + News) | Exp 2 (Price + Tweets) | Exp 3 (All) |
+|------|----------------------|------------------------|-------------|
+| 1 | Return_Std7 (0.867) | Return_Std7 (0.419) | Return_Std7 (0.516) |
+| 2 | Volatility_30d | Close_Lag3 | Volatility_30d |
+| 3 | News_Neutral_Count_Lag1 | MA30 | Tweet_Avg_Sentiment_Lag7 |
+| 4 | News_Neutral_Count | Close | Tweet_Positive_Count_Lag7 |
+| 5 | News_Neutral_Count_Lag7 | Price_Range | Tweet_Avg_Sentiment_Lag1 |
+
+`Return_Std7` (recent volatility) dominates every experiment, with a much larger SHAP value than any other feature. Sentiment features come next in Exp 1 and Exp 3. In Exp 2, the first tweet feature (Tweet_Count_Lag7) ranks 12th.
 
 ---
 
-##  RAG — Retrieval-Augmented Generation
+## RAG: volatility event narratives
 
-The RAG pipeline automatically identifies and explains the **top 10 highest-volatility events** per experiment.
+`scripts/rag_pipeline.py` explains the **top 10 highest-volatility days** in each experiment:
 
-**How it works:**
+1. **Detect** days where `Volatility_7d` > mean + 1.5 × std
+2. **Retrieve** news and tweet sentiment from ±3 days around the event, ranked by TF-IDF similarity
+3. **Generate** a structured narrative from a template that links price, sentiment and a market-context note. The note comes from a hand-written list of major crypto events by month, kept in the script.
+4. **Save** the results as `.txt`, `.json` and `.csv`, plus two plots, in `rag/exp1`, `rag/exp2` and `rag/exp3`
 
-```
-Step 1 → Detect events where Volatility_7d > mean + 1.5σ
-Step 2 → Retrieve surrounding ±3 day context using TF-IDF similarity
-Step 3 → Generate structured narrative linking price, sentiment & market events
-Step 4 → Save as .txt, .json, .csv + visualisation plots
-```
+Events in the top 10:
 
-**Notable events captured:**
-
-| Date | Volatility Level | Market Context |
-|------|----------------|----------------|
-| 2022-05 | EXTREME | Terra/LUNA collapse crypto market crash |
-| 2022-11 | EXTREME | FTX collapse major crypto crisis |
-| 2021-05 | HIGH | China crypto mining ban |
-| 2022-03 | HIGH | Russia-Ukraine war market uncertainty |
-| 2021-11 | HIGH | Bitcoin new ATH near $69K |
-
-**Finding:** 5 of the top 10 high-volatility events aligned with **negative news sentiment**, supporting the hypothesis that negative sentiment amplifies volatility.
+| Event | Dates | Found in |
+|-------|-------|----------|
+| China crypto mining ban | 23–26 May 2021 | Exp 1 |
+| Russia–Ukraine war | 4–6 Mar 2022 | Exp 2, Exp 3 |
+| Celsius Network froze withdrawals | 19 Jun 2022 | Exp 1, 2, 3 |
+| FTX collapse | 10–15 Nov 2022 | Exp 1, 2, 3 |
 
 ---
 
-##  Web Dashboard
-
-A live Flask dashboard for interactive prediction:
+## Project structure
 
 ```
-http://127.0.0.1:5000
-```
-
-**Features:**
-
-| Feature | Description |
-|---------|-------------|
-|  Experiment Selector | Switch between Exp 1, 2, or 3 |
-|  Any Date | Historical OR live — works for any date |
-|  Model Selector | All 6 models available |
-|  Live Mode | Today → yfinance + Google News RSS + CoinDesk RSS |
-|  Historical Mode | Exact CSV row, or nearest-neighbour fallback |
-|  Prediction | Next-day volatility forecast |
-|  RMSE/MAE/R² | Model accuracy shown inline on results page |
-|  RAG Summary | Nearest event narrative from RAG database |
-|  SHAP Plot | Feature impact chart per selected model |
-
----
-
-##  Project Structure
-
-```
-Bitcoin/
+Bitcoin-Volatility-Prediction/
+├── app.py                          # Flask dashboard (run from this folder)
+├── requirements.txt                # Python packages (model library versions pinned)
+├── README.md
 │
-├── 📁 data/
-│   ├── 1_price_data.csv              # Raw Bitcoin price (2021–2025)
-│   ├── 2_tweets_data.csv             # Raw tweet sentiment (daily)
-│   ├── 3_news_data.csv               # Raw news sentiment (daily)
-│   ├── master_price_news.csv         # Exp 1 — ~755 rows, ~47 features
-│   ├── master_price_tweets.csv       # Exp 2 — ~858 rows, ~47 features
-│   └── master_dataset.csv            # Exp 3 — 429 rows, 43 features
+├── data/
+│   ├── 1_price_data.csv            # Daily price + returns + volatility
+│   ├── 2_tweets_data.csv           # Daily tweet sentiment
+│   ├── 3_news_data.csv             # Daily news sentiment
+│   ├── master_price_news.csv       # Exp 1 dataset (made by Step 1)
+│   ├── master_price_tweets.csv     # Exp 2 dataset
+│   └── master_dataset.csv          # Exp 3 dataset
 │
-├── 📁 models/
-│   ├── exp1/                         # 6 trained models + scalers + results
-│   ├── exp2/                         # (same structure)
-│   └── exp3/                         # (same structure)
-│         ├── random_forest_model.pkl
-│         ├── xgboost_model.pkl
-│         ├── gradient_boosting_model.pkl
-│         ├── svr_model.pkl
-│         ├── lstm_model.keras
-│         ├── nn_model.keras
-│         ├── scaler.pkl / y_scaler.pkl
-│         └── results.csv
+├── models/
+│   ├── all_experiments_results.csv
+│   └── exp1/ exp2/ exp3/           # each folder contains:
+│       ├── random_forest_model.pkl, xgboost_model.pkl,
+│       │   gradient_boosting_model.pkl, svr_model.pkl
+│       ├── lstm_model.keras, nn_model.keras
+│       ├── scaler.pkl, y_scaler.pkl
+│       └── results.csv
 │
-├── 📁 plots/
-│   ├── individual/                   # Price, Tweet, News line plots
-│   ├── similarity/                   # Normalized comparison plots
-│   └── experiments/
-│       ├── exp1_price_news/
-│       ├── exp2_price_tweets/
-│       └── exp3_all/
+├── plots/
+│   ├── individual/                 # price, tweet and news line plots
+│   ├── similarity/                 # normalised comparison plots
+│   ├── experiments/                # exp1_price_news/, exp2_price_tweets/, exp3_all/
+│   └── predictions/                # placeholder images (see note above)
 │
-├── 📁 shap/
-│   ├── exp1/                         # Bar + Beeswarm + Comparison + CSV
-│   ├── exp2/
-│   └── exp3/
+├── shap/exp1/ exp2/ exp3/          # SHAP bar, beeswarm, comparison + CSV
+├── rag/exp1/ exp2/ exp3/           # narratives (.txt/.json), summary CSV, plots
 │
-├── 📁 rag/
-│   ├── exp1/                         # narratives.txt/.json, summary.csv, plots
-│   ├── exp2/
-│   └── exp3/
-│
-├── 📁 results/
-│   ├── exp1_results.csv              # R², RMSE, MAE — Exp 1
-│   ├── exp2_results.csv              # R², RMSE, MAE — Exp 2
-│   ├── exp3_results.csv              # R², RMSE, MAE — Exp 3
+├── results/
+│   ├── exp1_results.csv, exp2_results.csv, exp3_results.csv
 │   ├── all_experiments_comparison.csv
-│   └── plots/
-│       ├── exp1/2/3_metrics_comparison.png
-│       ├── all_r2/rmse/mae_comparison.png
-│       └── actual_vs_predicted/      # 18 plots (6 models × 3 experiments)
+│   └── plots/                      # metric comparisons + actual_vs_predicted/ (18 charts)
 │
-├── 📁 scripts/                       # Run in order ↓
-│   ├── create_master_datasets.py     # Step 1 — build datasets
-│   ├── generate_all_plots.py         # Step 2 — EDA plots
-│   ├── train_all_experiments.py      # Step 3 — train 18 models
-│   ├── shap_analysis.py             # Step 4 — SHAP explanations
-│   ├── rag_pipeline.py              # Step 5 — RAG narratives
-│   └── evaluate_all_experiments.py  # Step 6 — RMSE/MAE/R² evaluation
+├── scripts/
+│   ├── create_master_datasets.py   # Step 1
+│   ├── generate_all_plots.py       # Step 2
+│   ├── train_all_experiments.py    # Step 3
+│   ├── shap_analysis.py            # Step 4
+│   ├── rag_pipeline.py             # Step 5
+│   ├── evaluate_all_experiments.py # Step 6
+│   └── generate_prediction_plots.py# template only (placeholder data)
 │
-├── 📁 templates/
-│   ├── index.html                    # Dashboard home
-│   └── results.html                  # Prediction results
-│
-├── app.py                            # 🌐 Flask web application
-└── README.md                         # 📖 This file
+└── templates/
+    ├── index.html                  # dashboard home
+    └── results.html                # results page
 ```
 
 ---
 
-##  Installation & Quick Start
+## Troubleshooting
 
-### Prerequisites
+| Problem | Fix |
+|---------|-----|
+| `python` is not recognised | Reinstall Python with **"Add python.exe to PATH"** ticked, or use `py` instead of `python`. |
+| `Activate.ps1 cannot be loaded because running scripts is disabled` | Run `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` once. |
+| `pip install` fails on TensorFlow | Check `python --version`. TensorFlow 2.20 needs Python 3.9–3.13 (64-bit), and 3.11 is the safest choice. |
+| `FileNotFoundError: data/...` or "Scaler not found" | Start the app from the project folder: `cd Bitcoin-Volatility-Prediction` and then `python app.py`. |
+| Warnings like `InconsistentVersionWarning` when loading models | Install the pinned versions: `pip install -r requirements.txt`. The models were saved with scikit-learn 1.7.2 and Keras 3.12. |
+| Live mode shows "Could not fetch live news" | Live mode needs internet access. Historical dates work offline. |
+| Port 5000 already in use | Close the other program, or change the last line of `app.py` to `app.run(debug=True, port=5001)`. |
 
-- Python 3.10+
-- pip
-
-### 1. Install dependencies
-
-```bash
-pip install pandas numpy matplotlib scikit-learn xgboost tensorflow shap flask yfinance textblob
-```
-
-### 2. Place raw data files in `data/`
-
-| File to rename | Kaggle Dataset |
-|---------------|----------------|
-| `1_price_data.csv` | [Bitcoin Historical Data 2014–2025](https://www.kaggle.com/datasets/eldintarofarrandi/bitcoin-historical-data-2014-2025-yahoo-finance) |
-| `2_tweets_data.csv` | [Bitcoin Tweets](https://www.kaggle.com/datasets/sujaykapadnis/bitcoin-tweets) |
-| `3_news_data.csv` | [Bitcoin News Dataset](https://www.kaggle.com/datasets/ashirwadsangwan/bitcoinnews-dataset) |
-
-### 3. Run the pipeline — in order
-
-```bash
-# Step 1 — Create master datasets (~2 min)
-py scripts/create_master_datasets.py
-
-# Step 2 — Generate EDA plots (~1 min)
-py scripts/generate_all_plots.py
-
-# Step 3 — Train all 18 models (~30–45 min)
-py scripts/train_all_experiments.py
-
-# Step 4 — SHAP analysis (~20–30 min)
-py scripts/shap_analysis.py
-
-# Step 5 — RAG pipeline (~2 min)
-py scripts/rag_pipeline.py
-
-# Step 6 — Evaluate RMSE/MAE/R² (~5–10 min)
-py scripts/evaluate_all_experiments.py
-
-# Step 7 — Launch dashboard
-py app.py
-```
-
-**Then open:** `http://127.0.0.1:5000`
+> The dashboard runs in Flask debug mode and is meant for local use on your own computer only. Don't deploy it publicly as it is.
 
 ---
 
-##  References
+## References
 
 | # | Citation |
 |---|---------|
@@ -417,12 +347,7 @@ py app.py
 
 <div align="center">
 
----
-
 **COM748 Masters Research Project**
-
 *Kaniz Fatema Roxy · B01036656 · Supervisor: Dr Nasir Iqbal*
-
----
 
 </div>
